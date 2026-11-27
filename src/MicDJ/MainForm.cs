@@ -11,7 +11,7 @@ internal sealed partial class MainForm : Form
     private readonly ComboBox virtualInput = NewCombo();
     private readonly ComboBox headphones = NewCombo();
     private readonly CheckBox micToggle = new StudioToggle { Text = "Microphone enabled", Checked = true };
-    private readonly CheckBox monitorToggle = new StudioToggle { Text = "Monitor mix" };
+    private readonly CheckBox monitorToggle = new StudioToggle { Text = "Monitor mix", Checked = true };
     private readonly StudioLibrary sounds = new();
     private readonly Button start = NewButton("▶  Start", true);
     private readonly Button stop = NewButton("■  Stop");
