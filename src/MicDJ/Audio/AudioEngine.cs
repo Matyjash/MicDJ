@@ -21,7 +21,8 @@ internal sealed class AudioEngine : IDisposable
     private volatile bool stopping;
     public event Action<string>? Failed;
     public bool MicrophoneEnabled { set { if (mixer != null) mixer.MicrophoneEnabled = value; } }
-    public bool MonitorEnabled { set { if (tap != null) tap.Enabled = value; } }
+    public bool MonitorMicrophone { set { if (tap != null) tap.MonitorMicrophone = value; } }
+    public bool MonitorSounds { set { if (tap != null) tap.MonitorSounds = value; } }
 
     public static List<DeviceChoice> ListDevices(DataFlow flow)
     {
@@ -41,7 +42,7 @@ internal sealed class AudioEngine : IDisposable
         catch (System.Runtime.InteropServices.COMException) { return null; }
     }
 
-    public void Start(string microphone, string? destination, string headphones, bool micEnabled, bool monitorEnabled)
+    public void Start(string microphone, string? destination, string headphones, bool micEnabled, bool monitorMicrophone, bool monitorSounds)
     {
         stopping = false;
         try
@@ -60,7 +61,10 @@ internal sealed class AudioEngine : IDisposable
             {
                 BufferDuration = TimeSpan.FromMilliseconds(200), DiscardOnBufferOverflow = true, ReadFully = true
             };
-            tap = new TapProvider(mixer, monitorBuffer, destination == null) { Enabled = monitorEnabled };
+            tap = new TapProvider(mixer, monitorBuffer, destination == null)
+            {
+                MonitorMicrophone = monitorMicrophone, MonitorSounds = monitorSounds
+            };
             output = new WasapiOut(Open(destination ?? headphones), AudioClientShareMode.Shared, true, 60);
             output.Init(tap);
             output.PlaybackStopped += (_, e) => ReportFailure(e.Exception, "Audio output stopped.");
@@ -139,26 +143,33 @@ internal sealed class AudioEngine : IDisposable
         if (errors.Count > 0) throw new AggregateException("Could not release an audio device.", errors);
     }
 
-    private sealed class TapProvider(ISampleProvider source, BufferedWaveProvider monitor, bool previewOnly) : IWaveProvider
+    internal sealed class TapProvider(MixProvider source, BufferedWaveProvider monitor, bool previewOnly) : IWaveProvider
     {
         private float[] samples = [];
-        private volatile bool enabled;
-        public bool Enabled { set { enabled = value; } }
+        private float[] monitorSamples = [];
+        private byte[] monitorBytes = [];
+        private volatile bool monitorMicrophone;
+        private volatile bool monitorSounds = true;
+        public bool MonitorMicrophone { set { monitorMicrophone = value; monitor.ClearBuffer(); } }
+        public bool MonitorSounds { set { monitorSounds = value; monitor.ClearBuffer(); } }
         public WaveFormat WaveFormat => source.WaveFormat;
 
         public int Read(byte[] buffer, int offset, int count)
         {
             int sampleCount = count / sizeof(float);
-            if (samples.Length < sampleCount) samples = new float[sampleCount];
-            source.Read(samples, 0, sampleCount);
-            Buffer.BlockCopy(samples, 0, buffer, offset, count);
-            bool listen = enabled;
-            if (previewOnly)
+            if (samples.Length < sampleCount)
             {
-                if (!listen) Array.Clear(buffer, offset, count);
+                samples = new float[sampleCount];
+                monitorSamples = new float[sampleCount];
+                monitorBytes = new byte[count];
             }
-            else if (listen) monitor.AddSamples(buffer, offset, count);
-            else monitor.ClearBuffer();
+            source.Read(samples, 0, sampleCount, monitorSamples, monitorMicrophone, monitorSounds);
+            Buffer.BlockCopy(previewOnly ? monitorSamples : samples, 0, buffer, offset, count);
+            if (!previewOnly)
+            {
+                Buffer.BlockCopy(monitorSamples, 0, monitorBytes, 0, count);
+                monitor.AddSamples(monitorBytes, 0, count);
+            }
             return count;
         }
     }

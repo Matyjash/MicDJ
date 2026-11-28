@@ -1,5 +1,7 @@
 using MicDJ.Core;
 using MicDJ;
+using MicDJ.Audio;
+using NAudio.Wave;
 using System.Runtime.InteropServices;
 
 int passed = 0;
@@ -17,6 +19,40 @@ string directory = Path.Combine(Path.GetTempPath(), "MicDJ-checks-" + Guid.NewGu
 Directory.CreateDirectory(directory);
 try
 {
+    Check("WAV playback routes microphone and sounds independently through monitor buffers", () =>
+    {
+        string path = Path.Combine(AppContext.BaseDirectory, "Assets", "chime.wav");
+        float[] clip = AudioEngine.LoadSound(path);
+        (float[] Output, float[] Monitor) Render(bool mic, bool sound, bool preview = false)
+        {
+            using var reader = new WaveFileReader(path);
+            var mixer = new MixProvider(AudioEngine.Normalize(reader.ToSampleProvider()));
+            mixer.Play(clip);
+            var monitor = new BufferedWaveProvider(mixer.WaveFormat) { BufferLength = 32768 };
+            var routing = new AudioEngine.TapProvider(mixer, monitor, preview) { MonitorMicrophone = mic, MonitorSounds = sound };
+            byte[] outputBytes = new byte[16384], monitorBytes = new byte[16384];
+            routing.Read(outputBytes, 0, outputBytes.Length);
+            monitor.Read(monitorBytes, 0, monitorBytes.Length);
+            float[] output = new float[4096], headphones = new float[4096];
+            Buffer.BlockCopy(outputBytes, 0, output, 0, outputBytes.Length);
+            Buffer.BlockCopy(monitorBytes, 0, headphones, 0, monitorBytes.Length);
+            return (output, headphones);
+        }
+        var both = Render(true, true);
+        var micOnly = Render(true, false);
+        var soundsOnly = Render(false, true);
+        var neither = Render(false, false);
+        Assert(both.Output.SequenceEqual(micOnly.Output) && both.Output.SequenceEqual(soundsOnly.Output) && both.Output.SequenceEqual(neither.Output), "Monitoring changed the virtual output");
+        Assert(both.Output.SequenceEqual(both.Monitor), "Full monitor mix differs from output");
+        Assert(neither.Monitor.All(value => value == 0), "Disabled monitoring leaked audio");
+        Assert(micOnly.Monitor.Any(value => Math.Abs(value) > .001f), "Microphone monitor is silent");
+        Assert(soundsOnly.Monitor.Any(value => Math.Abs(value) > .001f), "Sound monitor is silent");
+        for (int i = 0; i < both.Monitor.Length; i++)
+            Assert(Math.Abs(both.Monitor[i] - Math.Clamp(micOnly.Monitor[i] + soundsOnly.Monitor[i], -1, 1)) < .00001f, "Monitor sources are not independent");
+        Assert(Render(false, true, true).Output.SequenceEqual(soundsOnly.Monitor), "Preview mode ignored sound-only monitoring");
+        Assert(Render(true, false, true).Output.SequenceEqual(micOnly.Monitor), "Preview mode ignored mic-only monitoring");
+        Assert(Render(false, false, true).Output.All(value => value == 0), "Preview mode ignored disabled monitoring");
+    });
     Check("Buffered library rows render names and shortcuts below the first row", () =>
     {
         using var library = new StudioLibrary { Size = new Size(480, 200) };

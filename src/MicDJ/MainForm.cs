@@ -11,7 +11,8 @@ internal sealed partial class MainForm : Form
     private readonly ComboBox virtualInput = NewCombo();
     private readonly ComboBox headphones = NewCombo();
     private readonly CheckBox micToggle = new StudioToggle { Text = "Microphone enabled", Checked = true };
-    private readonly CheckBox monitorToggle = new StudioToggle { Text = "Monitor mix", Checked = true };
+    private readonly CheckBox monitorMicrophoneToggle = new StudioToggle { Text = "Monitor mic" };
+    private readonly CheckBox monitorSoundsToggle = new StudioToggle { Text = "Monitor sounds", Checked = true };
     private readonly StudioLibrary sounds = new();
     private readonly Button start = NewButton("▶  Start", true);
     private readonly Button stop = NewButton("■  Stop");
@@ -63,7 +64,8 @@ internal sealed partial class MainForm : Form
         sounds.DoubleClick += (_, _) => Guard(PlaySound);
         sounds.SelectedIndexChanged += (_, _) => UpdatePlayButton();
         micToggle.CheckedChanged += (_, _) => { if (engine != null) engine.MicrophoneEnabled = micToggle.Checked; };
-        monitorToggle.CheckedChanged += (_, _) => { if (engine != null) engine.MonitorEnabled = monitorToggle.Checked; };
+        monitorMicrophoneToggle.CheckedChanged += (_, _) => { if (engine != null) engine.MonitorMicrophone = monitorMicrophoneToggle.Checked; };
+        monitorSoundsToggle.CheckedChanged += (_, _) => { if (engine != null) engine.MonitorSounds = monitorSoundsToggle.Checked; };
         destination.SelectedIndexChanged += (_, _) => UpdateMode();
         void Remember(ComboBox combo, Action<string> assign)
         {
@@ -155,7 +157,7 @@ internal sealed partial class MainForm : Form
                 if (!IsDisposed && IsHandleCreated && !closing)
                     BeginInvoke((Action)(() => { if (engine == currentEngine) { StopMix(); ShowError(message); } }));
             };
-            engine.Start(mic, output, phones, micToggle.Checked, monitorToggle.Checked);
+            engine.Start(mic, output, phones, micToggle.Checked, monitorMicrophoneToggle.Checked, monitorSoundsToggle.Checked);
             if (input != null) defaults.Begin(input);
             status.Text = PreviewOnly ? "● Running · test mode" : "● Running · mix as Windows input";
             RegisterHotKeys();

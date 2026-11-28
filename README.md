@@ -7,6 +7,14 @@ A mixer for Windows 10/11: combine your microphone and a selected WAV file into 
 > [!IMPORTANT]
 > Requires [VB-CABLE](https://vb-audio.com/Cable/) installed.
 
+## Headphone monitoring
+
+**Monitor sounds** is enabled by default and plays library sounds through the selected
+**Headphones / monitor** device. **Monitor mic** independently enables microphone
+monitoring and is off by default. These switches affect only what you hear locally;
+the virtual microphone still receives the output mix. **Microphone enabled** mutes
+or enables the microphone in both the output and monitor mixes.
+
 ## Keyboard shortcuts
 
 Open **Key mappings** from the main window. Search for a sound by name, select it,

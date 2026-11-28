@@ -2,7 +2,7 @@ using NAudio.Wave;
 
 namespace MicDJ.Core;
 
-// One consumer (the primary output) advances the mix; the monitor receives a copy.
+// One consumer advances both the output mix and the independently selected monitor mix.
 public sealed class MixProvider : ISampleProvider
 {
     private readonly ISampleProvider microphone;
@@ -30,7 +30,9 @@ public sealed class MixProvider : ISampleProvider
         lock (sync) { clip = []; position = 0; }
     }
 
-    public int Read(float[] buffer, int offset, int count)
+    public int Read(float[] buffer, int offset, int count) => Read(buffer, offset, count, null, false, false);
+
+    internal int Read(float[] buffer, int offset, int count, float[]? monitor, bool monitorMicrophone, bool monitorSounds)
     {
         int read = microphone.Read(buffer, offset, count);
         Array.Clear(buffer, offset + read, count - read);
@@ -60,6 +62,8 @@ public sealed class MixProvider : ISampleProvider
                     float sound = position < clip.Length ? clip[position++] : 0;
                     float mic = microphoneEnabled ? buffer[index] * gain : 0;
                     buffer[index] = Math.Clamp((mic + sound) * .7f, -1, 1);
+                    if (monitor != null)
+                        monitor[i + c] = Math.Clamp(((monitorMicrophone ? mic : 0) + (monitorSounds ? sound : 0)) * .7f, -1, 1);
                 }
             }
             if (position >= clip.Length) { clip = []; position = 0; }

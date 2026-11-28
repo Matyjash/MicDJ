@@ -41,17 +41,21 @@ internal sealed partial class MainForm
         body.Controls.Add(devices, 0, 0);
 
         var library = new TableLayoutPanel { Dock = DockStyle.Fill, Margin = Padding.Empty, Padding = new Padding(20, 20, 20, 20), ColumnCount = 1, RowCount = 4 };
-        library.RowStyles.Add(new RowStyle(SizeType.Absolute, 62));
+        library.RowStyles.Add(new RowStyle(SizeType.Absolute, 100));
         library.RowStyles.Add(new RowStyle(SizeType.Absolute, 48));
         library.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         library.RowStyles.Add(new RowStyle(SizeType.Absolute, 56));
-        var toggles = new TableLayoutPanel { Dock = DockStyle.Fill, Margin = Padding.Empty, ColumnCount = 2, RowCount = 1 };
-        toggles.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 59));
-        toggles.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 41));
-        micToggle.Dock = monitorToggle.Dock = DockStyle.Fill;
-        micToggle.Margin = monitorToggle.Margin = new Padding(0, 0, 0, 20);
+        var toggles = new TableLayoutPanel { Dock = DockStyle.Fill, Margin = Padding.Empty, ColumnCount = 2, RowCount = 2 };
+        toggles.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
+        toggles.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
+        toggles.RowStyles.Add(new RowStyle(SizeType.Percent, 50));
+        toggles.RowStyles.Add(new RowStyle(SizeType.Percent, 50));
+        micToggle.Dock = monitorMicrophoneToggle.Dock = monitorSoundsToggle.Dock = DockStyle.Fill;
+        micToggle.Margin = monitorMicrophoneToggle.Margin = monitorSoundsToggle.Margin = new Padding(0, 0, 0, 10);
         toggles.Controls.Add(micToggle, 0, 0);
-        toggles.Controls.Add(monitorToggle, 1, 0);
+        toggles.SetColumnSpan(micToggle, 2);
+        toggles.Controls.Add(monitorMicrophoneToggle, 0, 1);
+        toggles.Controls.Add(monitorSoundsToggle, 1, 1);
         library.Controls.Add(toggles, 0, 0);
         library.Controls.Add(Heading("Sound library"), 0, 1);
         var listFrame = new Panel { Dock = DockStyle.Fill, Padding = new Padding(1), BackColor = StudioTheme.Border, Margin = Padding.Empty };
