@@ -53,7 +53,9 @@ internal sealed partial class MainForm
         micToggle.Dock = monitorMicrophoneToggle.Dock = monitorSoundsToggle.Dock = DockStyle.Fill;
         micToggle.Margin = monitorMicrophoneToggle.Margin = monitorSoundsToggle.Margin = new Padding(0, 0, 0, 10);
         toggles.Controls.Add(micToggle, 0, 0);
-        toggles.SetColumnSpan(micToggle, 2);
+        soundVolume.Dock = DockStyle.Fill;
+        soundVolume.Margin = new Padding(0, 0, 0, 10);
+        toggles.Controls.Add(soundVolume, 1, 0);
         toggles.Controls.Add(monitorMicrophoneToggle, 0, 1);
         toggles.Controls.Add(monitorSoundsToggle, 1, 1);
         library.Controls.Add(toggles, 0, 0);

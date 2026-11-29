@@ -14,6 +14,7 @@ internal sealed partial class MainForm : Form
     private readonly CheckBox monitorMicrophoneToggle = new StudioToggle { Text = "Monitor mic" };
     private readonly CheckBox monitorSoundsToggle = new StudioToggle { Text = "Monitor sounds", Checked = true };
     private readonly StudioLibrary sounds = new();
+    private readonly StudioVolume soundVolume = new();
     private readonly Button start = NewButton("▶  Start", true);
     private readonly Button stop = NewButton("■  Stop");
     private readonly Button play = NewButton("▶  Play");
@@ -66,6 +67,7 @@ internal sealed partial class MainForm : Form
         micToggle.CheckedChanged += (_, _) => { if (engine != null) engine.MicrophoneEnabled = micToggle.Checked; };
         monitorMicrophoneToggle.CheckedChanged += (_, _) => { if (engine != null) engine.MonitorMicrophone = monitorMicrophoneToggle.Checked; };
         monitorSoundsToggle.CheckedChanged += (_, _) => { if (engine != null) engine.MonitorSounds = monitorSoundsToggle.Checked; };
+        soundVolume.ValueChanged += (_, _) => { if (engine != null) engine.SoundVolume = soundVolume.Value / 100f; };
         destination.SelectedIndexChanged += (_, _) => UpdateMode();
         void Remember(ComboBox combo, Action<string> assign)
         {
@@ -158,6 +160,7 @@ internal sealed partial class MainForm : Form
                     BeginInvoke((Action)(() => { if (engine == currentEngine) { StopMix(); ShowError(message); } }));
             };
             engine.Start(mic, output, phones, micToggle.Checked, monitorMicrophoneToggle.Checked, monitorSoundsToggle.Checked);
+            engine.SoundVolume = soundVolume.Value / 100f;
             if (input != null) defaults.Begin(input);
             status.Text = PreviewOnly ? "● Running · test mode" : "● Running · mix as Windows input";
             RegisterHotKeys();

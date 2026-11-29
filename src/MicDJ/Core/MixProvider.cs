@@ -14,6 +14,16 @@ public sealed class MixProvider : ISampleProvider
     private float envelope;
     private float gain;
     private volatile bool microphoneEnabled = true;
+    private float soundVolume = 1;
+    public float SoundVolume
+    {
+        get { lock (sync) return soundVolume; }
+        set
+        {
+            if (!float.IsFinite(value)) throw new ArgumentOutOfRangeException(nameof(value));
+            lock (sync) soundVolume = Math.Clamp(value, 0, 1);
+        }
+    }
     public bool MicrophoneEnabled { get => microphoneEnabled; set => microphoneEnabled = value; }
     public bool IsPlaying { get { lock (sync) return position < clip.Length; } }
     public WaveFormat WaveFormat { get; } = WaveFormat.CreateIeeeFloatWaveFormat(48000, 2);
@@ -59,7 +69,7 @@ public sealed class MixProvider : ISampleProvider
                 for (int c = 0; c < 2 && i + c < count; c++)
                 {
                     int index = offset + i + c;
-                    float sound = position < clip.Length ? clip[position++] : 0;
+                    float sound = position < clip.Length ? clip[position++] * soundVolume : 0;
                     float mic = microphoneEnabled ? buffer[index] * gain : 0;
                     buffer[index] = Math.Clamp((mic + sound) * .7f, -1, 1);
                     if (monitor != null)

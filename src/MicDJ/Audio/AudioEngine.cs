@@ -23,6 +23,7 @@ internal sealed class AudioEngine : IDisposable
     public bool MicrophoneEnabled { set { if (mixer != null) mixer.MicrophoneEnabled = value; } }
     public bool MonitorMicrophone { set { if (tap != null) tap.MonitorMicrophone = value; } }
     public bool MonitorSounds { set { if (tap != null) tap.MonitorSounds = value; } }
+    public float SoundVolume { set { if (mixer != null) mixer.SoundVolume = value; } }
 
     public static List<DeviceChoice> ListDevices(DataFlow flow)
     {
