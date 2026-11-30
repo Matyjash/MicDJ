@@ -167,6 +167,12 @@ internal sealed class StudioLibrary : ListBox
         icon.Intersect(ClientRectangle);
         if (!icon.IsEmpty) Invalidate(icon);
     }
+    protected override void OnResize(EventArgs e)
+    {
+        base.OnResize(e);
+        // Right-aligned shortcuts move on resize, so repaint the entire native list box.
+        Invalidate();
+    }
     protected override void OnDpiChangedAfterParent(EventArgs e)
     {
         base.OnDpiChangedAfterParent(e);
