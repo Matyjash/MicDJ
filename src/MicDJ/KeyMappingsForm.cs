@@ -70,6 +70,8 @@ internal sealed class KeyMappingsForm : Form
         searchRow.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         searchRow.Controls.Add(new Label { Text = "Search sounds", Dock = DockStyle.Fill, Margin = Padding.Empty, TextAlign = ContentAlignment.MiddleLeft }, 0, 0);
         var searchFrame = new Panel { Dock = DockStyle.Fill, Margin = Padding.Empty, BackColor = StudioTheme.Field, Padding = new Padding(10, 8, 10, 5) };
+        // Clear the old right border when the search frame changes size.
+        searchFrame.SizeChanged += (_, _) => searchFrame.Invalidate();
         searchFrame.Paint += (_, e) => { using var pen = new Pen(search.ContainsFocus ? StudioTheme.Red : StudioTheme.Border); e.Graphics.DrawRectangle(pen, 0, 0, searchFrame.Width - 1, searchFrame.Height - 1); };
         search.Enter += (_, _) => searchFrame.Invalidate();
         search.Leave += (_, _) => searchFrame.Invalidate();
