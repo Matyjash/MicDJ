@@ -5,3 +5,4 @@ obj/
 *.user
 .agents/
 artifacts/
+skills-lock.json
