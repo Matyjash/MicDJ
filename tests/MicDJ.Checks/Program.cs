@@ -22,14 +22,14 @@ try
     Check("WAV playback routes microphone and sounds independently through monitor buffers", () =>
     {
         string path = Path.Combine(AppContext.BaseDirectory, "Assets", "chime.wav");
-        float[] clip = AudioEngine.LoadSound(path);
+        float[] clip = WaveSoundLoader.Load(path);
         (float[] Output, float[] Monitor) Render(bool mic, bool sound, bool preview = false)
         {
             using var reader = new WaveFileReader(path);
-            var mixer = new MixProvider(AudioEngine.Normalize(reader.ToSampleProvider()));
+            var mixer = new MixProvider(AudioSampleNormalizer.Normalize(reader.ToSampleProvider()));
             mixer.Play(clip);
             var monitor = new BufferedWaveProvider(mixer.WaveFormat) { BufferLength = 32768 };
-            var routing = new AudioEngine.TapProvider(mixer, monitor, preview) { MonitorMicrophone = mic, MonitorSounds = sound };
+            var routing = new MonitorRoutingProvider(mixer, monitor, preview) { MonitorMicrophone = mic, MonitorSounds = sound };
             byte[] outputBytes = new byte[16384], monitorBytes = new byte[16384];
             routing.Read(outputBytes, 0, outputBytes.Length);
             monitor.Read(monitorBytes, 0, monitorBytes.Length);

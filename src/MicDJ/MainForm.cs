@@ -102,8 +102,8 @@ internal sealed partial class MainForm : Form
     private static Button NewButton(string text, bool accent = false) => new StudioButton { Text = text, Accent = accent };
     private void RefreshDevices()
     {
-        var inputs = AudioEngine.ListDevices(DataFlow.Capture);
-        var outputs = AudioEngine.ListDevices(DataFlow.Render);
+        var inputs = AudioDeviceCatalog.ListDevices(DataFlow.Capture);
+        var outputs = AudioDeviceCatalog.ListDevices(DataFlow.Render);
         static void Fill(ComboBox combo, IEnumerable<DeviceChoice> items, string? saved, string? preferred)
         {
             string? old = (combo.SelectedItem as DeviceChoice)?.Id;
@@ -115,8 +115,8 @@ internal sealed partial class MainForm : Form
             combo.SelectedItem = selected;
             if (combo.SelectedIndex < 0 && combo.Items.Count > 0) combo.SelectedIndex = 0;
         }
-        Fill(microphone, inputs, deviceSelections.Microphone, AudioEngine.DefaultDevice(DataFlow.Capture));
-        Fill(headphones, outputs, deviceSelections.Headphones, AudioEngine.DefaultDevice(DataFlow.Render));
+        Fill(microphone, inputs, deviceSelections.Microphone, AudioDeviceCatalog.DefaultDevice(DataFlow.Capture));
+        Fill(headphones, outputs, deviceSelections.Headphones, AudioDeviceCatalog.DefaultDevice(DataFlow.Render));
         var cableOut = outputs.FirstOrDefault(x => x.Name.Contains("CABLE Input", StringComparison.OrdinalIgnoreCase));
         var cableIn = inputs.FirstOrDefault(x => x.Name.Contains("CABLE Output", StringComparison.OrdinalIgnoreCase));
         Fill(destination, new[] { new DeviceChoice("", "Monitor only — no virtual microphone") }.Concat(outputs), deviceSelections.Destination, cableOut?.Id ?? "");
@@ -205,7 +205,7 @@ internal sealed partial class MainForm : Form
         foreach (string source in dialog.FileNames)
             Guard(() =>
             {
-                AudioEngine.LoadSound(source);
+                WaveSoundLoader.Load(source);
                 Directory.CreateDirectory(LibraryDirectory);
                 string target = Path.Combine(LibraryDirectory, Path.GetFileName(source));
                 if (File.Exists(target)) target = Path.Combine(LibraryDirectory, $"{Path.GetFileNameWithoutExtension(source)}-{Guid.NewGuid().ToString("N")[..6]}.wav");
@@ -244,7 +244,7 @@ internal sealed partial class MainForm : Form
     private void PlaySound(SoundItem sound)
     {
         if (engine == null) return;
-        engine.Play(AudioEngine.LoadSound(sound.Path));
+        engine.Play(WaveSoundLoader.Load(sound.Path));
         playingSound = sound;
         playbackTimer.Start();
         UpdatePlayback();
