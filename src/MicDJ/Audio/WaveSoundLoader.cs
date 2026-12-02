@@ -1,3 +1,4 @@
+using MicDJ.Core;
 using NAudio.Wave;
 
 namespace MicDJ.Audio;
@@ -7,7 +8,7 @@ internal static class WaveSoundLoader
     private const int MaximumDurationSeconds = 120;
     private const int ReadBufferSamples = 8_192;
     private const int MaximumSampleCount =
-        AudioSampleNormalizer.SampleRate * AudioSampleNormalizer.ChannelCount * MaximumDurationSeconds;
+        AudioMixFormat.SampleRate * AudioMixFormat.ChannelCount * MaximumDurationSeconds;
     private static readonly TimeSpan MaximumDuration = TimeSpan.FromSeconds(MaximumDurationSeconds);
 
     public static float[] Load(string path)
