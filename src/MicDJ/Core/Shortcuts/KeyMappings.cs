@@ -22,7 +22,7 @@ public sealed class KeyMappings
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(soundId);
         if (!IsValid(shortcut))
-            throw new ArgumentException("Use a function key, or Ctrl/Alt with a letter or number.");
+            throw new ArgumentException("Use a letter, number, or function key, optionally with Ctrl, Alt, or Shift.");
         string? conflict = FindSound(shortcut);
         if (conflict != null && !StringComparer.OrdinalIgnoreCase.Equals(conflict, soundId))
             throw new InvalidOperationException("This shortcut is already assigned to another sound.");

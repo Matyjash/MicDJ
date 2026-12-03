@@ -3,7 +3,6 @@ namespace MicDJ.Core;
 internal static class ShortcutDefinition
 {
     private const Keys SupportedModifiers = Keys.Control | Keys.Alt | Keys.Shift;
-    private const Keys CharacterModifiers = Keys.Control | Keys.Alt;
 
     public static bool IsValid(Keys shortcut)
     {
@@ -13,7 +12,7 @@ internal static class ShortcutDefinition
         if (key >= Keys.F1 && key <= Keys.F24)
             return !(key == Keys.F4 && modifiers.HasFlag(Keys.Alt));
 
-        return IsCharacterKey(key) && (modifiers & CharacterModifiers) != 0;
+        return IsCharacterKey(key);
     }
 
     private static bool IsCharacterKey(Keys key) =>

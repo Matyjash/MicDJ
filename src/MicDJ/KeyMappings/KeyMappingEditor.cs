@@ -36,11 +36,11 @@ internal sealed class KeyMappingEditor
         if (sound is null)
             return new("No matching sounds. Add WAV files from the main window.");
         if (shortcut is not Keys keys)
-            return new("Use F1–F24 (except F12), or Ctrl/Alt with a letter or number.");
+            return new("Use a letter, number, or F1–F24 (except F12), optionally with Ctrl, Alt, or Shift.");
         if ((keys & Keys.KeyCode) == Keys.F12)
             return new("F12 is reserved by Windows. Choose another shortcut.", IsError: true);
         if (!KeyMappings.IsValid(keys))
-            return new("Choose a function key, or Ctrl/Alt with a letter or number.", IsError: true);
+            return new("Choose a letter, number, or function key, optionally with Ctrl, Alt, or Shift.", IsError: true);
 
         string? conflict = draft.FindSound(keys);
         if (conflict != null && !StringComparer.OrdinalIgnoreCase.Equals(conflict, sound.Id))

@@ -82,6 +82,28 @@ try
             Assert(HasText(350, 470), "Second row shortcut is missing");
         }
     });
+    Check("Captured single, two-key and three-key shortcuts can be assigned, saved and registered", () =>
+    {
+        string path = Path.Combine(directory, "captured-keys.json");
+        var sound = new SoundChoice("sound:capture.wav", "Capture");
+        var editor = new KeyMappingEditor([sound], new KeyMappings(), path);
+        using var capture = new ShortcutCapture();
+        using var hotkeys = new GlobalHotKeys();
+        var processKey = typeof(ShortcutCapture).GetMethod("ProcessCmdKey", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+        foreach (Keys keys in new[] { Keys.A, Keys.D1, Keys.NumPad1, Keys.F24, Keys.Shift | Keys.A, Keys.Control | Keys.A, Keys.Control | Keys.Shift | Keys.A })
+        {
+            capture.Reset();
+            processKey.Invoke(capture, [new Message(), keys]);
+            Assert(capture.Shortcut == keys, "Captured shortcut changed");
+            Assert(editor.Validate(sound, capture.Shortcut).CanAssign, "Captured shortcut was rejected");
+            editor.Assign(sound, capture.Shortcut ?? throw new Exception("No shortcut captured"));
+            editor.Save();
+            var loaded = KeyMappings.Load(path);
+            Assert(loaded.FindSound(keys) == sound.Id, "Captured shortcut did not round-trip");
+            Assert(hotkeys.Register(loaded).Count == 0, "Captured shortcut could not be registered with Windows");
+            hotkeys.Clear();
+        }
+    });
     Check("Windows hotkeys detect conflicts, dispatch messages and release registrations", () =>
     {
         var mappings = new KeyMappings();
