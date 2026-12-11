@@ -1,17 +1,16 @@
-using MicDJ.Audio;
-
 namespace MicDJ;
 
 internal sealed partial class MainForm
 {
     private void LoadLibrary()
     {
-        var items = soundLibrary.Load().ToArray();
+        soundLibrary.Load();
         soundList.Items.Clear();
-        soundList.Items.AddRange(items);
+        soundList.Items.AddRange(soundLibrary.Items.ToArray());
         soundList.SelectedIndex = 0;
     }
-    private void AddSounds()
+
+    private async Task AddSoundsAsync(Button addButton)
     {
         using var dialog = new OpenFileDialog
         {
@@ -20,63 +19,62 @@ internal sealed partial class MainForm
             Title = "Add sounds (up to 2 minutes)"
         };
         if (dialog.ShowDialog(this) != DialogResult.OK) return;
-        foreach (string source in dialog.FileNames)
-            Guard(() =>
+        addButton.Enabled = false;
+        try
+        {
+            foreach (string source in dialog.FileNames)
             {
-                soundList.Items.Add(soundLibrary.Import(source));
-                soundList.SelectedIndex = soundList.Items.Count - 1;
-            });
+                if (lifetime.IsCancellationRequested) break;
+                await GuardAsync(async () =>
+                {
+                    var sound = await soundLibrary.ImportAsync(source, lifetime.Token);
+                    if (IsDisposed || closing) return;
+                    soundList.Items.Add(sound);
+                    soundList.SelectedItem = sound;
+                });
+            }
+        }
+        finally
+        {
+            if (!IsDisposed) addButton.Enabled = true;
+        }
     }
-    private void RemoveSound()
+
+    private async Task RemoveSoundAsync()
     {
         if (soundList.SelectedItem is not SoundItem item) return;
-        soundLibrary.Remove(item);
-        if (playingSound == item)
-        {
-            engine?.StopSound();
-            UpdatePlayback();
-        }
+        if (item.BuiltIn) throw new InvalidOperationException("The sample sound is a permanent part of the library.");
+        await playback.RemoveAsync(item, () => soundLibrary.Remove(item));
+        if (IsDisposed || closing) return;
         soundList.Items.Remove(item);
         keyMappings.Remove(item.Id);
         RegisterHotKeys();
         keyMappings.Save(KeyMappingsPath);
     }
-    private void PlaySound()
-    {
-        if (engine == null || soundList.SelectedItem is not SoundItem sound) return;
-        if (playingSound == sound && engine.IsPlaying)
-        {
-            engine.StopSound();
-            UpdatePlayback();
-            return;
-        }
-        PlaySound(sound);
-    }
 
-    private void PlaySound(SoundItem sound)
+    private async Task ToggleSelectedSoundAsync()
     {
-        if (engine == null) return;
-        engine.Play(WaveSoundLoader.Load(sound.Path));
-        playingSound = sound;
-        playbackTimer.Start();
-        UpdatePlayback();
+        if (soundList.SelectedItem is SoundItem sound)
+            await playback.ToggleAsync(sound);
     }
 
     private void UpdatePlayback()
     {
-        if (engine?.IsPlaying != true)
-        {
-            playingSound = null;
-            playbackTimer.Stop();
-        }
-        soundList.UpdatePlayback(playingSound);
+        if (IsDisposed) return;
+        playback.Refresh();
+        if (playback.PlayingSound != null) playbackTimer.Start();
+        else playbackTimer.Stop();
+        soundList.UpdatePlayback(playback.PlayingSound);
         UpdatePlayButton();
     }
 
     private void UpdatePlayButton()
     {
-        playButton.Enabled = engine != null && soundList.SelectedItem is SoundItem;
-        playButton.Text = engine?.IsPlaying == true && soundList.SelectedItem is SoundItem selected && playingSound == selected
-            ? "■  Stop sound" : "▶  Play";
+        playButton.Enabled = session.IsRunning && soundList.SelectedItem is SoundItem;
+        var selected = soundList.SelectedItem as SoundItem;
+        playButton.Text = selected != null && playback.LoadingSound == selected
+            ? "Cancel loading"
+            : selected != null && playback.PlayingSound == selected && session.IsPlaying
+                ? "■  Stop sound" : "▶  Play";
     }
 }

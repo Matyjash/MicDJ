@@ -7,7 +7,7 @@ internal sealed partial class MainForm
     private void LoadKeyMappings()
     {
         var loaded = KeyMappings.Load(KeyMappingsPath);
-        var available = soundList.Items.Cast<SoundItem>().Select(item => item.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var available = soundLibrary.Items.Select(item => item.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
         foreach (string id in loaded.Bindings.Keys.Where(id => !available.Contains(id)).ToArray()) loaded.Remove(id);
         keyMappings = loaded;
         soundList.Invalidate();
@@ -18,7 +18,7 @@ internal sealed partial class MainForm
         hotKeys.Clear();
         try
         {
-            using var dialog = new KeyMappingsForm(soundList.Items.Cast<SoundItem>().Select(item => new SoundChoice(item.Id, item.ToString())).ToArray(), keyMappings, KeyMappingsPath);
+            using var dialog = new KeyMappingsForm(soundLibrary.Items.Select(item => new SoundChoice(item.Id, item.ToString())).ToArray(), keyMappings, KeyMappingsPath);
             if (dialog.ShowDialog(this) == DialogResult.OK) Guard(LoadKeyMappings);
         }
         finally { RegisterHotKeys(); }
@@ -26,7 +26,7 @@ internal sealed partial class MainForm
 
     private void RegisterHotKeys()
     {
-        if (engine == null) return;
+        if (!session.IsRunning) return;
         var failures = hotKeys.Register(keyMappings);
         if (failures.Count > 0)
             ShowError("Some global shortcuts could not be activated. Choose different combinations in Key mappings.\n\n" + string.Join(Environment.NewLine, failures));

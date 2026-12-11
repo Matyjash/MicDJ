@@ -8,25 +8,20 @@ internal sealed partial class MainForm
     {
         try
         {
-            string mic = SelectedId(microphoneSelector);
-            string phones = SelectedId(headphonesSelector);
-            string? output = PreviewOnly ? null : SelectedId(destinationSelector);
-            string? input = PreviewOnly ? null : SelectedId(virtualInputSelector);
-            if (input == mic) throw new InvalidOperationException("The physical microphone and virtual input must be different devices.");
-            if (output == phones) throw new InvalidOperationException("Monitoring must use a different device from the mix output.");
-            defaultInputSession.Restore();
-            engine = new AudioEngine();
-            var currentEngine = engine;
-            engine.Failed += message => QueueEngineFailure(currentEngine, message);
-            engine.Start(mic, output, phones, micToggle.Checked, monitorMicrophoneToggle.Checked, monitorSoundsToggle.Checked);
-            engine.SoundVolume = volumeControl.Value / VolumePercentScale;
-            if (input != null) defaultInputSession.Begin(input);
+            session.Start(new MixerSettings(
+                SelectedId(microphoneSelector),
+                PreviewOnly ? null : SelectedId(destinationSelector),
+                SelectedId(headphonesSelector),
+                PreviewOnly ? null : SelectedId(virtualInputSelector),
+                micToggle.Checked, monitorMicrophoneToggle.Checked, monitorSoundsToggle.Checked,
+                volumeControl.Value / VolumePercentScale));
             statusLabel.Text = PreviewOnly ? "● Running · test mode" : "● Running · mix as Windows input";
             RegisterHotKeys();
         }
         catch (Exception ex)
         {
-            StopMix();
+            hotKeys.Clear();
+            statusLabel.Text = session.HasPendingRestore ? "Click Stop again to retry" : "Could not start mixer";
             ShowError(ex.Message);
         }
         UpdateState();
@@ -35,39 +30,32 @@ internal sealed partial class MainForm
     private bool StopMix()
     {
         hotKeys.Clear();
-        List<string> errors = [];
-        // Restore first, even if subsequently disposing an unplugged endpoint fails.
-        CollectStopError(defaultInputSession.Restore, errors);
-        CollectStopError(() => engine?.Dispose(), errors);
-        engine = null;
+        var errors = session.Stop();
         UpdatePlayback();
         statusLabel.Text = errors.Count == 0 ? "Stopped · previous input preserved" : "Click Stop again to retry";
         UpdateState();
-        if (errors.Count > 0) ShowError(string.Join(Environment.NewLine, errors));
-        return !defaultInputSession.HasPendingRestore;
+        if (errors.Count > 0) ShowError(string.Join(Environment.NewLine, errors.Select(error => error.Message)));
+        return !session.HasPendingRestore;
     }
 
-    private void QueueEngineFailure(AudioEngine failedEngine, string message)
-    {
-        if (IsDisposed || !IsHandleCreated || closing) return;
-
-        BeginInvoke((Action)(() =>
-        {
-            if (engine != failedEngine) return;
-            StopMix();
-            ShowError(message);
-        }));
-    }
-
-    private static void CollectStopError(Action action, List<string> errors)
+    private async void MixerFailed(MixerFailure failure)
     {
         try
         {
-            action();
+            await HandleMixerFailureAsync(failure);
         }
-        catch (Exception ex)
+        catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
+        catch (InvalidOperationException) when (IsDisposed || Disposing || closing) { }
+    }
+
+    private async Task HandleMixerFailureAsync(MixerFailure failure)
+    {
+        if (IsDisposed || !IsHandleCreated || closing) return;
+        await InvokeAsync(() =>
         {
-            errors.Add(ex.Message);
-        }
+            if (closing || !session.IsCurrent(failure)) return;
+            StopMix();
+            ShowError(failure.Message);
+        }, lifetime.Token);
     }
 }

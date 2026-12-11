@@ -14,9 +14,9 @@ internal sealed class SoundLibraryStore(string directory)
             yield return new SoundItem(path);
     }
 
-    public SoundItem Import(string source)
+    public SoundItem Import(string source, CancellationToken cancellationToken = default)
     {
-        WaveSoundLoader.Load(source);
+        WaveSoundLoader.Load(source, cancellationToken);
         Directory.CreateDirectory(directory);
         string target = Path.Combine(directory, Path.GetFileName(source));
         if (File.Exists(target))
@@ -24,6 +24,7 @@ internal sealed class SoundLibraryStore(string directory)
             string suffix = Guid.NewGuid().ToString("N")[..DuplicateSuffixLength];
             target = Path.Combine(directory, $"{Path.GetFileNameWithoutExtension(source)}-{suffix}.wav");
         }
+        cancellationToken.ThrowIfCancellationRequested();
         File.Copy(source, target);
         return new SoundItem(target);
     }

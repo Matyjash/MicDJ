@@ -11,8 +11,9 @@ internal static class WaveSoundLoader
         AudioMixFormat.SampleRate * AudioMixFormat.ChannelCount * MaximumDurationSeconds;
     private static readonly TimeSpan MaximumDuration = TimeSpan.FromSeconds(MaximumDurationSeconds);
 
-    public static float[] Load(string path)
+    public static float[] Load(string path, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         using var reader = new WaveFileReader(path);
         if (reader.TotalTime > MaximumDuration)
             throw new InvalidDataException("Sounds must be no longer than 2 minutes.");
@@ -23,12 +24,14 @@ internal static class WaveSoundLoader
         int samplesRead;
         while ((samplesRead = source.Read(buffer, 0, buffer.Length)) > 0)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             if (samples.Count + samplesRead > MaximumSampleCount)
                 throw new InvalidDataException("The sound exceeds the 2-minute limit.");
 
             AppendSamples(samples, buffer, samplesRead);
         }
 
+        cancellationToken.ThrowIfCancellationRequested();
         if (samples.Count == 0)
             throw new InvalidDataException("The WAV file is empty.");
 

@@ -24,13 +24,13 @@ internal sealed partial class MainForm
     private bool PreviewOnly => (destinationSelector.SelectedItem as DeviceChoice)?.Id is null or "";
     private void UpdateMode()
     {
-        virtualInputSelector.Enabled = engine == null && !PreviewOnly;
+        virtualInputSelector.Enabled = !session.IsRunning && !PreviewOnly;
     }
     private void UpdateState()
     {
-        bool running = engine != null;
-        startButton.Enabled = !running && !defaultInputSession.HasPendingRestore;
-        stopButton.Enabled = running || defaultInputSession.HasPendingRestore;
+        bool running = session.IsRunning;
+        startButton.Enabled = !running && !session.HasPendingRestore;
+        stopButton.Enabled = running || session.HasPendingRestore;
         UpdatePlayButton();
         microphoneSelector.Enabled = destinationSelector.Enabled = headphonesSelector.Enabled = refreshButton.Enabled = !running;
         UpdateMode();

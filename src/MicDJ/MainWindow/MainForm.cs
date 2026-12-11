@@ -27,12 +27,12 @@ internal sealed partial class MainForm : Form
     private readonly Button refreshButton = NewButton("Refresh devices");
     private readonly Label statusLabel = new() { Text = "Ready" };
     private readonly string dataDirectory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "MicDJ");
-    private readonly DefaultInputSession defaultInputSession;
-    private readonly SoundLibraryStore soundLibrary;
-    private AudioEngine? engine;
+    private readonly MixerSession session;
+    private readonly SoundLibrary soundLibrary;
+    private readonly SoundPlaybackController playback;
+    private readonly CancellationTokenSource lifetime = new();
     private bool closing;
     private readonly System.Windows.Forms.Timer playbackTimer = new() { Interval = PlaybackRefreshMilliseconds };
-    private SoundItem? playingSound;
     private DeviceSelections deviceSelections = new();
     private string DeviceSelectionsPath => Path.Combine(dataDirectory, "devices.json");
     private KeyMappings keyMappings = new();
@@ -49,9 +49,11 @@ internal sealed partial class MainForm : Form
         MinimumSize = MinimumWindowSize;
         StartPosition = FormStartPosition.CenterScreen;
         AutoScaleMode = AutoScaleMode.Dpi;
-        defaultInputSession = new DefaultInputSession(new WindowsDefaultInputs(), Path.Combine(dataDirectory, "input-session.json"));
-
-        soundLibrary = new SoundLibraryStore(Path.Combine(dataDirectory, "Sounds"));
+        session = new MixerSession(
+            new DefaultInputSession(new WindowsDefaultInputs(), Path.Combine(dataDirectory, "input-session.json")),
+            () => new AudioEngine());
+        soundLibrary = new SoundLibrary(new SoundLibraryStore(Path.Combine(dataDirectory, "Sounds")));
+        playback = new SoundPlaybackController(session, WaveSoundLoader.Load);
 
         var (add, remove) = BuildStudioLayout();
         ConnectEvents(add, remove);
@@ -71,5 +73,18 @@ internal sealed partial class MainForm : Form
             ShowError(ex.Message);
         }
     }
+    private async Task GuardAsync(Func<Task> action)
+    {
+        try
+        {
+            await action();
+        }
+        catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
+        catch (Exception ex)
+        {
+            if (!IsDisposed && !closing) ShowError(ex.Message);
+        }
+    }
+
     private void ShowError(string message) => MessageBox.Show(this, message, "MicDJ", MessageBoxButtons.OK, MessageBoxIcon.Warning);
 }

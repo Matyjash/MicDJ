@@ -4,7 +4,7 @@ using NAudio.Wave;
 
 namespace MicDJ.Audio;
 
-internal sealed class AudioEngine : IDisposable
+internal sealed class AudioEngine : IAudioEngine
 {
     private const int OutputLatencyMilliseconds = 60;
     private const int MonitorLatencyMilliseconds = 80;

@@ -178,6 +178,7 @@ try
         session.Restore();
         Assert(!session.HasPendingRestore && devices.Current[0] == "mic0", "Retry failed");
     });
+    Check("Mixer session and background playback coordinate recovery, cancellation and WAV loading", () => MixerPlaybackChecks.Run(directory));
     Check("Mapping drafts isolate cancel and save changes atomically", () =>
     {
         string path = Path.Combine(directory, "keys.json");
